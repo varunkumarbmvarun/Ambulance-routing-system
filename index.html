@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Ambulance Routing System — Dijkstra's Algorithm visualizer with animated shortest path on a 3D city map." />
+  <title>🚑 Ambulance Routing System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Animated particles background -->
+  <div class="bg-grid"></div>
+  <div class="particles" id="particles"></div>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-wrap">
+        <div class="logo-pulse"></div>
+        <span class="logo-icon">🚑</span>
+      </div>
+      <div class="header-text">
+        <h1>Ambulance Routing System</h1>
+        <p class="subtitle">Powered by <span class="algo-tag">Dijkstra's Algorithm</span> &mdash; Guaranteed Shortest Path</p>
+      </div>
+      <div class="header-badge">
+        <span class="badge-dot"></span>
+        LIVE
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Controls -->
+    <section class="glass-card controls-panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="source-select">
+            <span class="label-icon">📍</span> Patient Location
+          </label>
+          <div class="select-wrap">
+            <select id="source-select"></select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+        <div class="arrow-connector">→</div>
+        <div class="control-group">
+          <label for="dest-select">
+            <span class="label-icon">🏥</span> Hospital
+          </label>
+          <div class="select-wrap">
+            <select id="dest-select"></select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+        <button id="find-route-btn" onclick="findRoute()">
+          <span class="btn-icon">🔍</span>
+          <span>Find Route</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3D Map Canvas -->
+    <section class="map-section">
+      <div class="map-3d-wrapper">
+        <div class="map-surface">
+          <div class="map-label-top">CITY ROAD NETWORK</div>
+          <div class="map-scroll">
+            <canvas id="routeCanvas" width="820" height="460"></canvas>
+          </div>
+          <div class="map-scanline"></div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot red"></span> Patient</div>
+        <div class="legend-item"><span class="dot green"></span> Hospital</div>
+        <div class="legend-item"><span class="dot gray"></span> Junction</div>
+        <div class="legend-item"><span class="line orange"></span> Shortest Path</div>
+        <div class="legend-item"><span class="line gray-line"></span> Road</div>
+      </div>
+    </section>
+
+    <!-- Result Panel -->
+    <section class="glass-card result-panel" id="result-panel" style="display:none">
+      <div class="result-header">
+        <h2>📋 Shortest Route Found</h2>
+        <div class="result-distance-badge" id="result-distance-badge"></div>
+      </div>
+      <div class="result-path" id="result-path"></div>
+      <div class="steps-header">Step-by-step breakdown</div>
+      <table id="steps-table">
+        <thead>
+          <tr><th>#</th><th>Location</th><th>Cumulative Distance</th></tr>
+        </thead>
+        <tbody id="steps-tbody"></tbody>
+      </table>
+    </section>
+
+    <!-- No Path -->
+    <section class="no-path-panel" id="no-path-panel" style="display:none">
+      <span>⚠️</span>
+      <p>No route found between selected locations.</p>
+    </section>
+
+    <!-- Explanation Button + Panel -->
+    <section class="explanation-section">
+      <button class="explain-btn" id="explain-btn" onclick="toggleExplanation()">
+        <span class="explain-btn-icon">ℹ️</span>
+        <span id="explain-btn-text">Show Algorithm Explanation</span>
+        <span class="explain-chevron" id="explain-chevron">▼</span>
+      </button>
+
+      <div class="explanation-panel" id="explanation-panel">
+        <div class="explanation-inner">
+
+          <div class="exp-section">
+            <h3>🧠 What is Dijkstra's Algorithm?</h3>
+            <p>
+              Dijkstra's algorithm is a <strong>greedy shortest-path algorithm</strong> that finds the minimum-cost
+              path from a single source node to all other nodes in a weighted graph with non-negative edge weights.
+              It was conceived by computer scientist <strong>Edsger W. Dijkstra in 1956</strong>.
+            </p>
+            <p style="margin-top:10px">
+              In this system, the city road network is modeled as a <strong>weighted undirected graph</strong>,
+              where <em>nodes</em> are locations (patient home, junctions, hospitals) and <em>edges</em> are roads
+              with distances (in km) as weights.
+            </p>
+          </div>
+
+          <div class="exp-section">
+            <h3>⚙️ How it Works — Step by Step</h3>
+            <ol class="algo-steps">
+              <li><strong>Initialise:</strong> Set distance to source = 0, all others = ∞. Mark all nodes unvisited.</li>
+              <li><strong>Pick minimum:</strong> From all unvisited nodes, pick the one with the smallest known distance.</li>
+              <li><strong>Relax neighbours:</strong> For each unvisited neighbour, compute <code>alt = dist[current] + edge_weight</code>. If <code>alt &lt; dist[neighbour]</code>, update it and record the path.</li>
+              <li><strong>Mark visited:</strong> Mark the current node as visited — its shortest distance is now final.</li>
+              <li><strong>Repeat:</strong> Go to step 2 until the destination is visited or all reachable nodes are done.</li>
+              <li><strong>Reconstruct:</strong> Backtrack using the <code>prev[]</code> map from destination → source to get the path.</li>
+            </ol>
+          </div>
+
+          <div class="exp-section">
+            <h3>📊 Algorithm Pseudocode</h3>
+            <pre class="pseudocode"><span class="kw">function</span> dijkstra(graph, source, destination):
+  dist[source] ← 0
+  dist[all others] ← ∞
+  prev[all] ← null
+  unvisited ← all nodes
+
+  <span class="kw">while</span> unvisited ≠ ∅:
+    u ← node in unvisited with min dist[u]
+    <span class="kw">if</span> dist[u] = ∞ or u = destination: <span class="kw">break</span>
+    remove u from unvisited
+
+    <span class="kw">for each</span> neighbour v of u:
+      alt ← dist[u] + weight(u, v)
+      <span class="kw">if</span> alt &lt; dist[v]:
+        dist[v] ← alt
+        prev[v] ← u
+
+  path ← reconstruct(prev, destination)
+  <span class="kw">return</span> path, dist[destination]</pre>
+          </div>
+
+          <div class="exp-section">
+            <h3>📈 Complexity</h3>
+            <table class="complexity-table">
+              <thead><tr><th>Metric</th><th>Value</th><th>Note</th></tr></thead>
+              <tbody>
+                <tr><td>Time (simple)</td><td>O(V²)</td><td>Array-based min search, used here</td></tr>
+                <tr><td>Time (optimal)</td><td>O((V+E) log V)</td><td>With binary min-heap</td></tr>
+                <tr><td>Space</td><td>O(V)</td><td>dist[] and prev[] arrays</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="exp-section" id="exp-run-section" style="display:none">
+            <h3>🔍 Last Run — Distance Table</h3>
+            <p style="margin-bottom:10px; color: var(--text-muted)">
+              Each row shows the shortest known distance to every node after the algorithm finished.
+            </p>
+            <table class="complexity-table" id="exp-dist-table">
+              <thead><tr><th>Node</th><th>Shortest Distance</th><th>Via</th></tr></thead>
+              <tbody id="exp-dist-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="exp-section">
+            <h3>✅ Why Dijkstra's for Ambulance Routing?</h3>
+            <ul class="why-list">
+              <li>Roads have <strong>real distances</strong> (weights) — BFS only works on unweighted graphs.</li>
+              <li><strong>Guarantees optimal path</strong> — DFS finds a path, not the shortest one.</li>
+              <li>Works on any connected weighted graph — perfect for city road networks.</li>
+              <li>Fast enough for small-to-medium city graphs in real time.</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
